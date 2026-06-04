@@ -107,6 +107,8 @@ namespace WhisperSubs.ScheduledTasks
                 || (config.EnableTranslation
                     && (config.SubtitleMode == Configuration.SubtitleMode.Full
                         || config.SubtitleMode == Configuration.SubtitleMode.FullAndForced));
+            var needsArgosTranslation = config.EnableArgosTranslation
+                && config.SubtitleMode != Configuration.SubtitleMode.ForcedOnly;
 
             var includeKinds = new List<BaseItemKind> { BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.Video };
             if (config.EnableLyricsGeneration)
@@ -248,12 +250,20 @@ namespace WhisperSubs.ScheduledTasks
                                 System.IO.Path.Combine(dir, baseName + ".en.translated.srt"));
                         }
 
+                        var hasArgosSrt = false;
+                        if (needsArgosTranslation && dir != null)
+                        {
+                            var argosLang = (config.ArgosTargetLanguage ?? "pt").Trim();
+                            hasArgosSrt = System.IO.File.Exists(
+                                System.IO.Path.Combine(dir, $"{baseName}.{argosLang}.generated.srt"));
+                        }
+
                         bool alreadyComplete = config.SubtitleMode switch
                         {
-                            Configuration.SubtitleMode.Full => hasFullSrt && (!needsTranslation || hasTranslatedSrt),
+                            Configuration.SubtitleMode.Full => hasFullSrt && (!needsTranslation || hasTranslatedSrt) && (!needsArgosTranslation || hasArgosSrt),
                             Configuration.SubtitleMode.ForcedOnly => hasForcedSrt,
-                            Configuration.SubtitleMode.FullAndForced => hasFullSrt && hasForcedSrt && (!needsTranslation || hasTranslatedSrt),
-                            Configuration.SubtitleMode.TranslationOnly => hasTranslatedSrt,
+                            Configuration.SubtitleMode.FullAndForced => hasFullSrt && hasForcedSrt && (!needsTranslation || hasTranslatedSrt) && (!needsArgosTranslation || hasArgosSrt),
+                            Configuration.SubtitleMode.TranslationOnly => hasTranslatedSrt && (!needsArgosTranslation || hasArgosSrt),
                             _ => hasFullSrt
                         };
 

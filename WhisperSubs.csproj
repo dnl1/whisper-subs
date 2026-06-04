@@ -4,7 +4,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>3.18.1.0</Version>
+    <Version>3.19.0.0</Version>
     <Authors>Sergio</Authors>
     <Company>Sergio</Company>
     <Product>WhisperSubs</Product>
@@ -21,8 +21,10 @@
   <ItemGroup>
     <None Remove="Web\configPage.html" />
     <None Remove="Web\whisperSubs.js" />
+    <None Remove="Resources\translate_srt.py" />
     <EmbeddedResource Include="Web\configPage.html" />
     <EmbeddedResource Include="Web\whisperSubs.js" />
+    <EmbeddedResource Include="Resources\translate_srt.py" />
   </ItemGroup>
 
   <ItemGroup>

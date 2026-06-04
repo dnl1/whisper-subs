@@ -71,6 +71,12 @@ namespace WhisperSubs.Controller
                 await GenerateTranslatedSubtitleAsync(item, provider, mediaPath, languages, cancellationToken);
             }
 
+            // Argos translation: generate target-language subtitles from English SRT
+            if (config?.EnableArgosTranslation == true)
+            {
+                await GenerateArgosTranslationAsync(item, mediaPath, languages, cancellationToken);
+            }
+
             await item.RefreshMetadata(cancellationToken);
         }
 
@@ -277,6 +283,72 @@ namespace WhisperSubs.Controller
                     try { File.Delete(tempAudioPath); }
                     catch (Exception ex) { _logger.LogWarning(ex, "Failed to delete temp audio: {Path}", tempAudioPath); }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Generates translated subtitles using Argos Translate (local, fully offline).
+        /// Reads an existing English SRT file (full or translated), translates each
+        /// segment to the target language (default: pt), and saves as .{target}.generated.srt.
+        /// </summary>
+        [ExcludeFromCodeCoverage(Justification = "Spawns Python subprocess (Argos Translate)")]
+        private async Task GenerateArgosTranslationAsync(
+            BaseItem item, string mediaPath, List<string> resolvedLanguages, CancellationToken cancellationToken)
+        {
+            var config = Plugin.Instance?.Configuration;
+            if (config == null || !config.EnableArgosTranslation)
+                return;
+
+            var targetLang = string.IsNullOrWhiteSpace(config.ArgosTargetLanguage) ? "pt" : config.ArgosTargetLanguage.Trim();
+            var pythonPath = string.IsNullOrWhiteSpace(config.ArgosPythonPath) ? "python3" : config.ArgosPythonPath.Trim();
+
+            // Prefer full English transcription over translated English
+            var fullEnglishSrt = Path.ChangeExtension(mediaPath, ".en.generated.srt");
+            var translatedEnglishSrt = Path.ChangeExtension(mediaPath, ".en.translated.srt");
+            string? sourceSrtPath = null;
+
+            if (File.Exists(fullEnglishSrt))
+                sourceSrtPath = fullEnglishSrt;
+            else if (File.Exists(translatedEnglishSrt))
+                sourceSrtPath = translatedEnglishSrt;
+
+            if (sourceSrtPath == null)
+            {
+                _logger.LogDebug("No English SRT found for Argos translation of {ItemName}", item.Name);
+                return;
+            }
+
+            var outputSrtPath = Path.ChangeExtension(mediaPath, $".{targetLang}.generated.srt");
+
+            if (File.Exists(outputSrtPath))
+            {
+                _logger.LogInformation("Argos-translated SRT already exists for {ItemName} [{Target}], skipping",
+                    item.Name, targetLang);
+                return;
+            }
+
+            _logger.LogInformation("Generating {Target} translation via Argos for {ItemName}", targetLang, item.Name);
+
+            try
+            {
+                var srtContent = await File.ReadAllTextAsync(sourceSrtPath, cancellationToken);
+                var translator = new ArgosTranslationProvider(pythonPath);
+                var translatedContent = await translator.TranslateSrtAsync(srtContent, "en", targetLang, cancellationToken);
+
+                if (!string.IsNullOrWhiteSpace(translatedContent))
+                {
+                    await File.WriteAllTextAsync(outputSrtPath, translatedContent, CancellationToken.None);
+                    _logger.LogInformation("Saved Argos-translated subtitle to {SrtPath}", outputSrtPath);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                _logger.LogInformation("Cancelled Argos translation for {ItemName}", item.Name);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating Argos translation for {ItemName}", item.Name);
             }
         }
 

@@ -72,6 +72,26 @@ namespace WhisperSubs.Configuration
         public bool PauseOnPlayback { get; set; } = false;
 
         /// <summary>
+        /// When enabled, generates subtitles in ArgosTargetLanguage from English
+        /// transcriptions using Argos Translate (fully offline, no external API).
+        /// Requires Python 3 with argostranslate installed on the Jellyfin server.
+        /// </summary>
+        public bool EnableArgosTranslation { get; set; } = false;
+
+        /// <summary>
+        /// Target language code for Argos translation (e.g. "pt" for Portuguese,
+        /// "pt-BR" for Brazilian Portuguese). Used for both the filename and
+        /// the argostranslate language code.
+        /// </summary>
+        public string ArgosTargetLanguage { get; set; } = "pt";
+
+        /// <summary>
+        /// Path to Python 3 executable. Default: python3.
+        /// Must have argostranslate installed (pip install argostranslate).
+        /// </summary>
+        public string ArgosPythonPath { get; set; } = "python3";
+
+        /// <summary>
         /// Extra arguments appended to every whisper-cli invocation (space-separated).
         /// Only applies to local whisper-cli, not the remote API.
         /// Example: --max-len 47 --split-on-word

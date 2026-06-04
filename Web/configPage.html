@@ -186,6 +186,32 @@
                         </div>
                     </div>
 
+                    <div id="argosTranslationContainer" class="checkboxContainer checkboxContainer-withDescription">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" id="chkEnableArgosTranslation" name="EnableArgosTranslation" />
+                            <span>Enable Argos Translate (Portuguese)</span>
+                        </label>
+                        <div class="fieldDescription">
+                            When enabled, generates Portuguese subtitles from English transcriptions using
+                            <strong>Argos Translate</strong> &mdash; a fully offline, local translation engine.
+                            Requires Python 3 with <code>argostranslate</code>:
+                            <code>pip install argostranslate</code>
+                        </div>
+                    </div>
+
+                    <div id="argosOptionsContainer" style="margin:0 0 1em 1.8em;">
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="txtArgosTargetLanguage">Target Language</label>
+                            <input type="text" id="txtArgosTargetLanguage" name="ArgosTargetLanguage" class="emby-input" placeholder="pt" value="pt" />
+                            <div class="fieldDescription">Language code for translated subtitles (e.g. <code>pt</code> for Portuguese, <code>pt-BR</code> for Brazilian Portuguese). Must be supported by Argos Translate.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="txtArgosPythonPath">Python Path</label>
+                            <input type="text" id="txtArgosPythonPath" name="ArgosPythonPath" class="emby-input" placeholder="python3" />
+                            <div class="fieldDescription">Path to Python 3 executable. Default: <code>python3</code>. Must have <code>argostranslate</code> installed.</div>
+                        </div>
+                    </div>
+
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label>
                             <input is="emby-checkbox" type="checkbox" id="chkPauseOnPlayback" name="PauseOnPlayback" />
@@ -844,6 +870,9 @@
                             page.querySelector('#chkEnableLyricsGeneration').checked = config.EnableLyricsGeneration || false;
                             page.querySelector('#chkEnableTranslation').checked = config.EnableTranslation || false;
                             page.querySelector('#chkPauseOnPlayback').checked = config.PauseOnPlayback || false;
+                            page.querySelector('#chkEnableArgosTranslation').checked = config.EnableArgosTranslation || false;
+                            page.querySelector('#txtArgosTargetLanguage').value = config.ArgosTargetLanguage || 'pt';
+                            page.querySelector('#txtArgosPythonPath').value = config.ArgosPythonPath || 'python3';
                             updateTranslationVisibility();
                         }
                             WhisperSubsConfig.loadLibraries();
@@ -868,6 +897,9 @@
                         var subtitleMode = parseInt(page.querySelector('#selectSubtitleMode').value, 10) || 0;
                         config.EnableTranslation = subtitleMode !== 3 && page.querySelector('#chkEnableTranslation').checked;
                         config.PauseOnPlayback = page.querySelector('#chkPauseOnPlayback').checked;
+                        config.EnableArgosTranslation = page.querySelector('#chkEnableArgosTranslation').checked;
+                        config.ArgosTargetLanguage = (page.querySelector('#txtArgosTargetLanguage').value || '').trim() || 'pt';
+                        config.ArgosPythonPath = (page.querySelector('#txtArgosPythonPath').value || '').trim() || 'python3';
 
                         // Collect enabled libraries from checkboxes
                         var libraryCheckboxes = page.querySelectorAll('.chkLibrary');
